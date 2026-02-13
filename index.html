@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Data Quality Dashboard | Wellbeing 2 / CDV</title>
+
+  <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --ink: #0b1220;
+      --muted: #5b6b84;
+      --blue: #0b2d6b;
+      --blue2: #163f8f;
+      --border: #e6eaf2;
+      --shadow: 0 10px 30px rgba(11,18,32,.08);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 22px; }
+    header {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+      padding: 18px 18px 10px 18px;
+      background: linear-gradient(135deg, #ffffff 0%, #f3f6ff 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .title h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
+    .title p { margin: 6px 0 0 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff;
+      color: var(--blue); font-weight: 600; font-size: 12px;
+    }
+    .controls {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr 0.8fr 1.2fr;
+      gap: 12px;
+    }
+    .control {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 12px;
+      box-shadow: var(--shadow);
+    }
+    label { display:block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      font-size: 13px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 14px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 14px;
+      color: var(--blue);
+      letter-spacing: .2px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 12px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+    }
+    .kpi .k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .kpi .v { font-size: 18px; font-weight: 800; color: var(--blue); }
+    .kpi .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .footnote { color: var(--muted); font-size: 11px; margin-top: 8px; }
+    .table-wrap { overflow: hidden; }
+    #table_div { width: 100%; }
+    @media (max-width: 980px) {
+      .controls { grid-template-columns: 1fr 1fr; }
+      .grid { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Data Quality Dashboard | Wellbeing 2 (Base Colaboradores)</h1>
+        <p>Vista ejecutiva para definir base accionable hacia CDV y necesidades de campañas de actualización de datos.</p>
+      </div>
+      <div class="badge">● Enfoque: Contactabilidad + Consistencia</div>
+    </header>
+
+    <div class="controls">
+      <div class="control">
+        <label>Vista</label>
+        <select id="viewSelect">
+          <option value="global">Global</option>
+          <option value="region">Por Región TEC</option>
+          <option value="estado">Por Estado</option>
+          <option value="subdivision">Por Subdivisión de personal</option>
+          <option value="tipo">Por Tipo Contrato Dashboard</option>
+        </select>
+      </div>
+      <div class="control">
+        <label>Top N (ranking)</label>
+        <input id="topN" type="number" min="5" max="50" step="1" value="15"/>
+      </div>
+      <div class="control">
+        <label>Ordenar por</label>
+        <select id="orderBy">
+          <option value="dq_score_avg">DQ Score</option>
+          <option value="contactable_any_pct">Contactable</option>
+          <option value="email_valid_pct">Email válido</option>
+          <option value="phone_valid_pct">Celular válido</option>
+          <option value="total">Total</option>
+        </select>
+      </div>
+      <div class="control">
+        <label>Búsqueda (tabla)</label>
+        <input id="searchBox" type="text" placeholder="Ej. Monterrey, Planta, TEC..."/>
+      </div>
+    </div>
+
+    <div class="card" id="globalCard">
+      <h2>Panorama Global</h2>
+      <div class="kpis" id="kpiRow"></div>
+      <div class="footnote">
+        Definiciones: <b>Email válido</b> = formato correcto. <b>Celular válido</b> = 10+ dígitos tras limpieza (se toma el primer celular disponible entre columnas). <b>Contactable</b> = Email válido o Celular válido.
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Canales de contacto (comparativo)</h2>
+        <div id="channelChart" style="height: 340px;"></div>
+      </div>
+      <div class="card">
+        <h2>DQ Score (promedio)</h2>
+        <div id="scoreChart" style="height: 340px;"></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Ranking por vista seleccionada (Top N)</h2>
+        <div id="rankChart" style="height: 380px;"></div>
+      </div>
+      <div class="card table-wrap">
+        <h2>Detalle</h2>
+        <div id="table_div"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ==========================
+  // Fuentes de datos (CSV)
+  // Coloca estos archivos en la misma carpeta que este HTML.
+  // ==========================
+  const DATA_SOURCES = {
+    global: 'dq_summary_global.csv',
+    estado: 'dq_summary_by_estado.csv',
+    region: 'dq_summary_by_region_tec.csv',
+    subdivision: 'dq_summary_by_subdivision_personal.csv',
+    tipo: 'dq_summary_by_tipo_contrato_dashboard.csv',
+  };
+
+  const STATE = {
+    data: { global: null, estado: [], region: [], subdivision: [], tipo: [] },
+    availableViews: new Set(['global']),
+  };
+
+  google.charts.load('current', {packages:['corechart','table']});
+  google.charts.setOnLoadCallback(init);
+
+  // --------- Helpers de formato ---------
+  function fmtPct(x) {
+    if (x === null || x === undefined || isNaN(x)) return '—';
+    return (x*100).toFixed(1) + '%';
+  }
+  function fmtInt(x) {
+    if (x === null || x === undefined || isNaN(x)) return '—';
+    return Math.round(x).toLocaleString('es-MX');
+  }
+  function fmtScore(x) {
+    if (x === null || x === undefined || isNaN(x)) return '—';
+    return Number(x).toFixed(1);
+  }
+
+  // --------- CSV parsing (simple, soporta comillas) ---------
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let cur = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = text[i+1];
+
+      if (ch === '"' ) {
+        if (inQuotes && next === '"') { // escape ""
+          cur += '"'; i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+        continue;
+      }
+      if (ch === ',' && !inQuotes) {
+        row.push(cur); cur = '';
+        continue;
+      }
+      if ((ch === '
+' || ch === '') && !inQuotes) {
+        if (ch === '' && next === '
+') i++;
+        row.push(cur); cur = '';
+        // ignore empty trailing lines
+        if (row.some(c => c.trim().length > 0)) rows.push(row);
+        row = [];
+        continue;
+      }
+      cur += ch;
+    }
+    // last cell
+    row.push(cur);
+    if (row.some(c => c.trim().length > 0)) rows.push(row);
+
+    if (!rows.length) return [];
+    const headers = rows[0].map(h => h.trim());
+    const out = [];
+    for (let r = 1; r < rows.length; r++) {
+      const obj = {};
+      for (let c = 0; c < headers.length; c++) {
+        obj[headers[c]] = (rows[r][c] ?? '').trim();
+      }
+      out.push(obj);
+    }
+    return out;
+  }
+
+  function coerceNumbers(records) {
+    const numCols = new Set(['total','email_valid_pct','phone_valid_pct','contactable_any_pct','dq_score_avg']);
+    records.forEach(r => {
+      Object.keys(r).forEach(k => {
+        if (numCols.has(k)) {
+          const v = r[k];
+          const n = (v === '' || v === null || v === undefined) ? NaN : Number(v);
+          r[k] = isNaN(n) ? null : n;
+        }
+      });
+    });
+    return records;
+  }
+
+  async function loadCSV(url) {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`No se pudo cargar ${url} (${res.status})`);
+    const text = await res.text();
+    return coerceNumbers(parseCSV(text));
+  }
+
+  function viewMeta(viewKey) {
+    if (viewKey === 'estado') return { labelCol: 'Estado' };
+    if (viewKey === 'region') return { labelCol: 'Región TEC' };
+    if (viewKey === 'subdivision') return { labelCol: 'Subdivisión de personal' };
+    if (viewKey === 'tipo') return { labelCol: 'Tipo Contrato Dashboard' };
+    return null;
+  }
+
+  function setKpisGlobal() {
+    const g = STATE.data.global;
+    if (!g) return;
+
+    const items = [
+      {k:'Total', v: fmtInt(g.total), s:'Registros en base'},
+      {k:'Email válido', v: fmtPct(g.email_valid_pct), s:'Formato correcto'},
+      {k:'Celular válido', v: fmtPct(g.phone_valid_pct), s:'10+ dígitos'},
+      {k:'Contactable', v: fmtPct(g.contactable_any_pct), s:'Email o Celular'},
+      {k:'DQ Score', v: fmtScore(g.dq_score_avg), s:'Promedio (0–100)'},
+    ];
+    const row = document.getElementById('kpiRow');
+    row.innerHTML = '';
+    items.forEach(it => {
+      const div = document.createElement('div');
+      div.className = 'kpi';
+      div.innerHTML = `<div class="k">${it.k}</div><div class="v">${it.v}</div><div class="s">${it.s}</div>`;
+      row.appendChild(div);
+    });
+  }
+
+  function drawGlobalCharts() {
+    const g = STATE.data.global;
+    if (!g) return;
+
+    const channelData = google.visualization.arrayToDataTable([
+      ['Métrica', 'Porcentaje', { role: 'annotation' }],
+      ['Contactable', g.contactable_any_pct, fmtPct(g.contactable_any_pct)],
+      ['Email válido', g.email_valid_pct, fmtPct(g.email_valid_pct)],
+      ['Celular válido', g.phone_valid_pct, fmtPct(g.phone_valid_pct)],
+    ]);
+
+    const channelOptions = {
+      legend: 'none',
+      backgroundColor: 'transparent',
+      chartArea: {left:60, top:30, width:'80%', height:'70%'},
+      vAxis: {format: 'percent', viewWindow: {min:0, max:1}},
+      annotations: { alwaysOutside: true },
+      titleTextStyle: {color:'#0b2d6b'},
+    };
+
+    new google.visualization.ColumnChart(document.getElementById('channelChart'))
+      .draw(channelData, channelOptions);
+
+    const scoreData = google.visualization.arrayToDataTable([
+      ['Indicador', 'Score', { role: 'annotation' }],
+      ['DQ Score', g.dq_score_avg, fmtScore(g.dq_score_avg)],
+    ]);
+
+    const scoreOptions = {
+      legend: 'none',
+      backgroundColor: 'transparent',
+      chartArea: {left:60, top:30, width:'80%', height:'70%'},
+      vAxis: {viewWindow: {min:0, max:100}},
+      annotations: { alwaysOutside: true },
+    };
+
+    new google.visualization.ColumnChart(document.getElementById('scoreChart'))
+      .draw(scoreData, scoreOptions);
+  }
+
+  function applySearch(records, labelCol, query) {
+    if (!query) return records;
+    const q = query.toLowerCase();
+    return records.filter(r => String(r[labelCol] ?? '').toLowerCase().includes(q));
+  }
+
+  function sortRecords(records, orderBy) {
+    const copy = records.slice();
+    copy.sort((a,b) => (Number(b[orderBy] ?? -1) - Number(a[orderBy] ?? -1)));
+    return copy;
+  }
+
+  function getAvailableViewConfig(viewKey) {
+    if (viewKey === 'global') return { viewKey:'global' };
+
+    const meta = viewMeta(viewKey);
+    const records = STATE.data[viewKey] || [];
+    if (!meta || !records.length) return null;
+
+    return { labelCol: meta.labelCol, records };
+  }
+
+  function sanitizeViewSelect() {
+    const sel = document.getElementById('viewSelect');
+    const options = Array.from(sel.options);
+
+    options.forEach(opt => {
+      const key = opt.value;
+      // always keep global
+      if (key === 'global') return;
+      if (!STATE.availableViews.has(key)) {
+        opt.disabled = true;
+        opt.textContent = opt.textContent + ' (sin datos)';
+      }
+    });
+
+    // si el seleccionado quedó sin datos, regresar a global
+    const current = sel.value;
+    if (current !== 'global' && !STATE.availableViews.has(current)) {
+      sel.value = 'global';
+    }
+  }
+
+  function drawRankAndTable() {
+    const viewKey = document.getElementById('viewSelect').value;
+    const cfg = getAvailableViewConfig(viewKey);
+
+    const globalCard = document.getElementById('globalCard');
+    if (viewKey === 'global') {
+      globalCard.style.display = 'block';
+      document.getElementById('rankChart').innerHTML = '';
+      document.getElementById('table_div').innerHTML = '';
+      drawGlobalCharts();
+      return;
+    } else {
+      globalCard.style.display = 'none';
+    }
+
+    if (!cfg) {
+      document.getElementById('rankChart').innerHTML = '<div class="footnote">No hay datos disponibles para esta vista.</div>';
+      document.getElementById('table_div').innerHTML = '';
+      return;
+    }
+
+    const topN = Math.max(5, Math.min(50, Number(document.getElementById('topN').value || 15)));
+    const orderBy = document.getElementById('orderBy').value;
+    const q = document.getElementById('searchBox').value.trim();
+
+    let records = applySearch(cfg.records, cfg.labelCol, q);
+    records = sortRecords(records, orderBy);
+
+    const top = records.slice(0, topN);
+
+    const rankArr = [[cfg.labelCol, 'DQ Score', {role:'annotation'}]];
+    top.forEach(r => {
+      rankArr.push([String(r[cfg.labelCol]), Number(r.dq_score_avg), fmtScore(Number(r.dq_score_avg))]);
+    });
+
+    const rankData = google.visualization.arrayToDataTable(rankArr);
+    const rankOptions = {
+      legend: 'none',
+      backgroundColor: 'transparent',
+      chartArea: {left: 220, top: 20, width: '60%', height: '80%'},
+      hAxis: {viewWindow: {min:0, max:100}},
+      annotations: { alwaysOutside: true },
+    };
+
+    new google.visualization.BarChart(document.getElementById('rankChart'))
+      .draw(rankData, rankOptions);
+
+    const tableData = new google.visualization.DataTable();
+    tableData.addColumn('string', cfg.labelCol);
+    tableData.addColumn('number', 'Total');
+    tableData.addColumn('number', 'Email válido');
+    tableData.addColumn('number', 'Celular válido');
+    tableData.addColumn('number', 'Contactable');
+    tableData.addColumn('number', 'DQ Score');
+
+    records.forEach(r => {
+      tableData.addRow([
+        String(r[cfg.labelCol]),
+        Number(r.total),
+        Number(r.email_valid_pct),
+        Number(r.phone_valid_pct),
+        Number(r.contactable_any_pct),
+        Number(r.dq_score_avg),
+      ]);
+    });
+
+    const pctFormatter = new google.visualization.NumberFormat({pattern:'#,##0.0%'});
+    pctFormatter.format(tableData, 2);
+    pctFormatter.format(tableData, 3);
+    pctFormatter.format(tableData, 4);
+    const scoreFormatter = new google.visualization.NumberFormat({pattern:'#,##0.0'});
+    scoreFormatter.format(tableData, 5);
+
+    const table = new google.visualization.Table(document.getElementById('table_div'));
+    table.draw(tableData, {showRowNumber:false, width:'100%', height:'360px', sort:'enable'});
+  }
+
+  async function loadAllData() {
+    // Global (obligatorio)
+    try {
+      const gRows = await loadCSV(DATA_SOURCES.global);
+      STATE.data.global = gRows[0] || null;
+    } catch (e) {
+      console.warn(e);
+      STATE.data.global = null;
+    }
+
+    // Resto de vistas (opcionales)
+    const viewKeys = ['estado','region','subdivision','tipo'];
+    for (const k of viewKeys) {
+      try {
+        const rows = await loadCSV(DATA_SOURCES[k]);
+        STATE.data[k] = rows || [];
+        if (STATE.data[k].length) STATE.availableViews.add(k);
+      } catch (e) {
+        console.warn(e);
+        STATE.data[k] = [];
+      }
+    }
+  }
+
+  async function init() {
+    await loadAllData();
+    sanitizeViewSelect();
+
+    // Global first paint
+    setKpisGlobal();
+    drawGlobalCharts();
+    drawRankAndTable();
+
+    ['viewSelect','topN','orderBy','searchBox'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => drawRankAndTable());
+      document.getElementById(id).addEventListener('change', () => drawRankAndTable());
+    });
+
+    window.addEventListener('resize', () => {
+      drawRankAndTable();
+      if (document.getElementById('viewSelect').value === 'global') drawGlobalCharts();
+    });
+  }
+</script>
+
+</body>
+</html>
