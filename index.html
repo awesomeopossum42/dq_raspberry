@@ -197,6 +197,10 @@
     tipo: 'dq_summary_by_tipo_contrato_dashboard.csv',
   };
 
+  // Base URL (funciona en GitHub Pages aunque el sitio esté en /<repo>/)
+  const BASE_URL = new URL('.', window.location.href);
+
+
   const STATE = {
     data: { global: null, estado: [], region: [], subdivision: [], tipo: [] },
     availableViews: new Set(['global']),
@@ -243,8 +247,10 @@
         continue;
       }
       if ((ch === '
-' || ch === '') && !inQuotes) {
-        if (ch === '' && next === '
+' || ch === '
+') && !inQuotes) {
+        if (ch === '
+' && next === '
 ') i++;
         row.push(cur); cur = '';
         // ignore empty trailing lines
@@ -286,8 +292,9 @@
   }
 
   async function loadCSV(url) {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`No se pudo cargar ${url} (${res.status})`);
+    const resolved = new URL(url, BASE_URL).toString();
+    const res = await fetch(resolved, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`No se pudo cargar ${resolved} (${res.status})`);
     const text = await res.text();
     return coerceNumbers(parseCSV(text));
   }
@@ -505,8 +512,29 @@
     }
   }
 
-  async function init() {
+  
+  function showFatalLoadError() {
+    const box = document.getElementById('panorama');
+    if (!box) return;
+    const tried = Object.entries(DATA_SOURCES).map(([k,v]) => {
+      const u = new URL(v, BASE_URL).toString();
+      return `<li><code>${k}</code>: ${u}</li>`;
+    }).join('');
+    box.innerHTML = `
+      <div class="card" style="border:1px solid #ffd0d0;background:#fff7f7">
+        <h3 style="margin:0 0 8px 0;color:#8a1f1f">No se pudieron cargar los CSV (datos vacíos)</h3>
+        <div style="color:#4b5563;font-size:14px;line-height:1.35">
+          <div>Revisa que los archivos existan en la misma carpeta del <b>index.html</b> y que GitHub Pages esté desplegando desde esa ruta.</div>
+          <div style="margin-top:8px">URLs intentadas:</div>
+          <ul style="margin:8px 0 0 18px">${tried}</ul>
+          <div style="margin-top:8px">Tip: abre DevTools → Network y busca el status (404/403) de los CSV.</div>
+        </div>
+      </div>`;
+  }
+
+async function init() {
     await loadAllData();
+    if (!STATE.data.global) showFatalLoadError();
     sanitizeViewSelect();
 
     // Global first paint
